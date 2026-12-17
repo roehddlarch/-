@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>과정별 사전·사후 퀴즈 시스템</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Malgun Gothic", sans-serif; }
+    body { margin: 0; padding: 20px; background: #f1f5f9; color: #0f172a; line-height: 1.5; }
+    .container { max-width: 900px; margin: 0 auto; }
+    .card { background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 4px 16px rgba(15,23,42,.08); margin-bottom: 18px; }
+    .quiz-wrap { max-width: 640px; margin: 0 auto; }
+    h1 { margin: 0 0 4px; font-size: 20px; color: #0f172a; }
+    h2 { margin: 0 0 12px; font-size: 16px; color: #0f172a; }
+    .subtitle { margin: 0 0 16px; font-size: 13px; color: #64748b; }
+    .muted { color: #64748b; font-size: 13px; }
+    .notice { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 12px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 18px; }
+    .warn { background: #fef3c7; border: 1px solid #fcd34d; color: #92400e; padding: 10px 14px; border-radius: 10px; font-size: 12px; margin-bottom: 16px; }
+    .course-badge { display: inline-block; background: #f1f5f9; border: 1px solid #cbd5e1; color: #0f172a; padding: 8px 12px; border-radius: 8px; font-size: 14px; font-weight: 700; }
+    .top-bar { display: flex; justify-content: flex-end; align-items: center; margin-bottom: 10px; max-width: 640px; margin-left: auto; margin-right: auto; }
+    .admin-link { background: none; border: none; color: #64748b; font-size: 12px; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+    .admin-link:hover { background: #e2e8f0; color: #0f172a; }
+    .field { margin-bottom: 14px; }
+    label.field-label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #334155; }
+    input[type="text"], input[type="password"], input[type="number"], select {
+      width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
+    .q-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 14px; background: #f8fafc; }
+    .q-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; color: #0f172a; }
+    .q-pts { font-size: 12px; font-weight: 600; color: #2563eb; margin-left: 6px; }
+    .opt { display: flex; align-items: center; gap: 8px; padding: 9px 11px; margin-bottom: 6px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; cursor: pointer; font-size: 14px; }
+    .opt:hover { border-color: #93c5fd; background: #f0f9ff; }
+    .opt input { margin: 0; accent-color: #2563eb; }
+    .btn { padding: 10px 16px; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-danger { background: #ef4444; color: #fff; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-sub { background: #e2e8f0; color: #334155; }
+    .btn-sub:hover { background: #cbd5e1; }
+    button.submit-btn { width: 100%; padding: 14px; background: #2563eb; color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+    button.submit-btn:hover { background: #1d4ed8; }
+    button.submit-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .done-box { text-align: center; padding: 36px 16px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn { padding: 10px 16px; border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .tab-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .q-edit { border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .q-edit-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .pts-box { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #334155; }
+    .pts-input { width: 76px !important; padding: 6px 8px !important; font-size: 13px !important; text-align: right; }
+    .opt-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .opt-row input[type="radio"] { transform: scale(1.2); accent-color: #2563eb; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 8px; text-align: center; }
+    th { background: #f8fafc; font-weight: 700; }
+    .rank-1 { background: #fef3c7; font-weight: 700; }
+    .rank-2 { background: #f1f5f9; }
+    .rank-3 { background: #ffedd5; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; text-align: center; }
+    .kpi .val { font-size: 22px; font-weight: 800; color: #1e40af; }
+    .toolbar-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- 1. 교육생 응시 화면 (과정명·문제·정답·문항별 점수는 관리자 전용) -->
+    <div id="studentView">
+      <div class="top-bar">
+        <button type="button" class="admin-link" onclick="openAdminLogin()">🔒 과정장(관리자) 페이지</button>
+      </div>
+      <div class="card quiz-wrap">
+        <h1 id="pageTitle">교육 전·후 이해도 확인 퀴즈</h1>
+        <p class="subtitle" id="courseSubtitle">문제 불러오는 중...</p>
+
+        <div id="studentModeBanner" class="warn hidden">
+          현재 <strong>테스트 모드</strong>입니다. 파일 상단의 <code>SCRIPT_URL</code>에 구글 Apps Script 웹 앱 주소를 넣으면 과정별 시트와 실시간 연동됩니다.
+        </div>
+
+        <div class="notice">
+          ※ 과정명·문항·정답·배점은 <strong>과정장(관리자)</strong>이 설정하며, 제출하신 답안과 점수는 <strong>담당자에게만 비공개</strong>로 전달됩니다.
+        </div>
+
+        <form id="quizForm">
+          <div class="field">
+            <label class="field-label" for="studentCourseSelect">수강 과정 선택</label>
+            <select id="studentCourseSelect" required onchange="onStudentCourseChange()">
+              <option value="스마트 농업·직무 역량향상 과정">스마트 농업·직무 역량향상 과정</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="stage">구분 (사전 / 사후)</label>
+            <select id="stage" required>
+              <option value="사전">사전 퀴즈 (교육 전)</option>
+              <option value="사후">사후 퀴즈 (교육 후)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="name">성명 (동명이인 방지: 예 홍길동1234)</label>
+            <input type="text" id="name" placeholder="예: 홍길동1234" required>
+          </div>
+
+          <div id="questionsArea"></div>
+
+          <button type="submit" class="submit-btn" id="submitBtn">퀴즈 제출하기</button>
+        </form>
+
+        <div id="doneBox" class="done-box hidden">
+          <div style="font-size:44px; margin-bottom:10px;">✅</div>
+          <h2>응시가 완료되었습니다.</h2>
+          <p style="color:#475569; font-size:14px;">결과는 담당자에게만 비공개로 전달됩니다.<br>참여해 주셔서 감사합니다.</p>
+          <p id="statusMsg" style="font-size:12px; color:#64748b; margin-top:12px;"></p>
+          <button type="button" class="btn btn-sub" style="margin-top:18px;" onclick="resetStudentForm()">다른 사람 응시하기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 과정장(관리자) 비밀번호 로그인 화면 -->
+    <div id="adminLoginView" class="hidden">
+      <div class="card" style="max-width:420px; margin:60px auto;">
+        <h1>🔒 과정장(관리자) 로그인</h1>
+        <p class="muted" style="margin-bottom:16px;">과정명·문제·정답지·문항별 점수 설정 및 결과·순위 조회는 과정장 전용입니다.</p>
+        <form onsubmit="handleAdminLogin(event)">
+          <input type="password" id="adminPw" placeholder="비밀번호 입력 (기본: 1234)" required style="margin-bottom:12px;">
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-sub" style="flex:1;" onclick="backToStudent()">돌아가기</button>
+            <button type="submit" class="btn btn-primary" style="flex:2;">입장하기</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 3. 과정장(관리자) 메인 화면 -->
+    <div id="adminMainView" class="hidden">
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <h1>과정장(관리자) 페이지</h1>
+          <p class="muted" id="connStatus">연결 상태 확인 중...</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-sub" onclick="backToStudent()">교육생 화면 보기</button>
+          <button type="button" class="btn btn-sub" onclick="logoutAdmin()">잠금</button>
+        </div>
+      </div>
+
+      <div id="adminModeBanner" class="warn hidden">
+        현재 <strong>테스트 모드</strong>입니다. 파일 상단의 <code>SCRIPT_URL</code>에 구글 Apps Script 웹 앱 주소를 넣어 주세요.
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="tab-btn active" id="tabResultsBtn" onclick="switchAdminTab('results')">📊 과정별 결과·순위</button>
+        <button type="button" class="tab-btn" id="tabEditBtn" onclick="switchAdminTab('edit')">✏️ 과정명·문제·정답지·배점 설정</button>
+      </div>
+
+      <!-- 탭 1: 과정별 결과·순위 -->
+      <div id="tabResults" class="card">
+        <div class="toolbar-row" style="justify-content:space-between;">
+          <h2>사전·사후 향상폭 과정별 순위표</h2>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <select id="resultCourseSelect" style="width:auto; min-width:210px; padding:8px 10px;" onchange="loadResults()">
+              <option value="">과정 시트 선택...</option>
+            </select>
+            <button type="button" class="btn btn-primary" onclick="loadResults()">🔄 새로고침</button>
+            <button type="button" class="btn btn-danger" onclick="clearResults()">선택 과정 기록 초기화</button>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="muted">총 참여자</div><div class="val" id="kpiTotal">0명</div></div>
+          <div class="kpi"><div class="muted">사전 평균</div><div class="val" id="kpiPre">0.0점</div></div>
+          <div class="kpi"><div class="muted">사후 평균</div><div class="val" id="kpiPost">0.0점</div></div>
+          <div class="kpi"><div class="muted">평균 향상폭</div><div class="val" id="kpiDiff">0.0점</div></div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>향상폭 순위</th>
+                <th>과정명</th>
+                <th>성명</th>
+                <th>사전 점수</th>
+                <th>사후 점수</th>
+                <th>향상폭 (사후-사전)</th>
+              </tr>
+            </thead>
+            <tbody id="resultsTbody">
+              <tr><td colspan="6" class="muted" style="padding:24px;">데이터를 불러오는 중...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 탭 2: 과정명·문제·정답지·문항별 점수 편집 -->
+      <div id="tabEdit" class="card hidden">
+        <div class="toolbar-row" style="justify-content:space-between;">
+          <div>
+            <h2>과정명 · 문제 · 정답지 · 문항별 점수 설정</h2>
+            <p class="muted" id="totalPointsSummary" style="margin:2px 0 0;">총 배점: 100점</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-sub" onclick="startNewCourse()">✨ 새 과정 만들기</button>
+            <button type="button" class="btn btn-sub" onclick="addQuestion()">+ 문항 추가</button>
+            <button type="button" class="btn btn-primary" onclick="saveQuestions()">💾 해당 과정 시트에 저장</button>
+          </div>
+        </div>
+        <div style="margin-bottom:16px;">
+          <label class="field-label" for="adminCourseSelect">등록된 기존 과정 불러오기 (수정할 때 선택)</label>
+          <select id="adminCourseSelect" onchange="onAdminCourseSelectChange()" style="margin-bottom:12px;">
+            <option value="">-- 새 과정 입력 또는 기존 과정 선택 --</option>
+          </select>
+
+          <label class="field-label" for="courseInput">과정명 (새 과정명을 입력하고 저장하면 시트와 교육생 드롭다운에 자동 추가됩니다)</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="courseInput" value="스마트 농업·직무 역량향상 과정" placeholder="예: AI 활용 실무 과정">
+            <button type="button" class="btn btn-sub" style="white-space:nowrap;" onclick="loadCourseQuestions()">문항 불러오기</button>
+          </div>
+        </div>
+        <div id="editorList"></div>
+        <p class="muted" style="margin-top:10px;">※ 각 문항의 <strong>문항별 점수</strong>를 입력하고 보기 앞 라디오 버튼으로 <strong>정답</strong>을 선택한 뒤 <strong>[해당 과정 시트에 저장]</strong>을 누르세요.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // [필수 설정 1] 구글 시트 -> 확장 프로그램 -> Apps Script -> 배포 -> 웹 앱 URL
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyVr2hHgaNFoHmuHXGsTFebbDcpRwF_JrLyuynVlOTvnGc-JRDdQ76PDrO4RRxyyvFOeQ/exec";
+
+    // [필수 설정 2] 과정장(관리자) 페이지 비밀번호
+    const ADMIN_PASSWORD = "1234";
+    // =========================================================================
+
+    const DEFAULT_COURSE = "스마트 농업·직무 역량향상 과정";
+    const DEFAULT_QUESTIONS = [
+      { id: 1, question: "개인정보를 처리할 때 가장 기본이 되는 원칙으로 알맞은 것은?", options: ["가능한 한 많은 정보를 수집하여 보관한다.", "목적에 필요한 최소한의 개인정보만 수집·이용한다.", "수집한 정보는 기한 없이 영구 보관한다.", "동료들과 메신저로 자유롭게 공유한다."], answer: 1, points: 20 },
+      { id: 2, question: "업무용 PC와 계정을 안전하게 관리하는 올바른 방법은?", options: ["비밀번호를 모니터에 포스트잇으로 붙여 둔다.", "모든 사이트에 동일한 비밀번호를 사용한다.", "자리를 비울 때는 반드시 화면 잠금(Win+L)을 한다.", "보안 업데이트 알림은 모두 무시한다."], answer: 2, points: 20 },
+      { id: 3, question: "출처가 불분명한 이메일이나 문자(스미싱)를 받았을 때 가장 올바른 대처는?", options: ["첨부파일을 바로 열어 내용을 확인한다.", "링크를 눌러 로그인한 뒤 사실 여부를 확인한다.", "열지 않고 즉시 삭제하거나 보안 담당자에게 신고한다.", "동료들에게 전달하여 함께 확인한다."], answer: 2, points: 20 },
+      { id: 4, question: "민감한 자료를 외부로 전송해야 할 때의 원칙은?", options: ["암호화 설정 또는 승인된 보안 채널을 이용한다.", "개인 이메일로 먼저 보내 두고 전달한다.", "별도 승인 없이 일반 채팅방에 올린다.", "파일 이름만 바꿔서 전송한다."], answer: 0, points: 20 },
+      { id: 5, question: "사전·사후 교육 효과 측정에서 가장 중요하게 확인하는 지표는?", options: ["문제를 푼 속도가 가장 빠른 순위", "교육 전(사전) 대비 교육 후(사후)의 점수 향상폭", "이름을 가장 먼저 입력한 순서", "보기 번호를 가장 많이 선택한 빈도"], answer: 1, points: 20 }
+    ];
+
+    const isConnected = !SCRIPT_URL.includes("여기에_구글_앱스_스크립트");
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialCourseParam = (urlParams.get("course") || "").trim();
+
+    let currentCourse = initialCourseParam || DEFAULT_COURSE;
+    let availableCourses = [currentCourse];
+    let questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+
+    function updateCourseSelects(courses, selectedCourse) {
+      const list = (Array.isArray(courses) && courses.length > 0)
+        ? [...new Set(courses)]
+        : [selectedCourse || DEFAULT_COURSE];
+
+      if (selectedCourse && !list.includes(selectedCourse)) {
+        list.unshift(selectedCourse);
+      }
+      availableCourses = list;
+
+      const studentSel = document.getElementById("studentCourseSelect");
+      if (studentSel) {
+        studentSel.innerHTML = list
+          .map(c => `<option value="${escapeAttr(c)}" ${c === selectedCourse ? "selected" : ""}>${escapeHtml(c)}</option>`)
+          .join("");
+      }
+
+      const adminSel = document.getElementById("adminCourseSelect");
+      if (adminSel) {
+        adminSel.innerHTML = `<option value="">-- 등록된 과정 선택 (${list.length}개) --</option>` +
+          list.map(c => `<option value="${escapeAttr(c)}" ${c === selectedCourse ? "selected" : ""}>${escapeHtml(c)}</option>`).join("");
+      }
+    }
+
+    async function onStudentCourseChange() {
+      const sel = document.getElementById("studentCourseSelect");
+      if (!sel) return;
+      const chosen = sel.value;
+      if (!chosen) return;
+      await loadQuestionsFromSheet(chosen);
+    }
+
+    async function onAdminCourseSelectChange() {
+      const sel = document.getElementById("adminCourseSelect");
+      if (!sel || !sel.value) return;
+      document.getElementById("courseInput").value = sel.value;
+      await loadCourseQuestions();
+    }
+
+    function openAdminLogin() {
+      document.getElementById("studentView").classList.add("hidden");
+      document.getElementById("adminMainView").classList.add("hidden");
+      document.getElementById("adminLoginView").classList.remove("hidden");
+      setTimeout(() => document.getElementById("adminPw").focus(), 50);
+    }
+
+    function backToStudent() {
+      document.getElementById("adminLoginView").classList.add("hidden");
+      document.getElementById("adminMainView").classList.add("hidden");
+      document.getElementById("studentView").classList.remove("hidden");
+      loadQuestionsFromSheet(currentCourse);
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const pw = document.getElementById("adminPw").value.trim();
+      if (pw !== ADMIN_PASSWORD) {
+        alert("비밀번호가 올바르지 않습니다.");
+        return;
+      }
+      document.getElementById("adminPw").value = "";
+      document.getElementById("adminLoginView").classList.add("hidden");
+      document.getElementById("adminMainView").classList.remove("hidden");
+      if (!isConnected) {
+        document.getElementById("adminModeBanner").classList.remove("hidden");
+        document.getElementById("connStatus").textContent = "테스트 모드 (SCRIPT_URL 미연결)";
+      } else {
+        document.getElementById("adminModeBanner").classList.add("hidden");
+        document.getElementById("connStatus").textContent = "구글 스프레드시트 과정별 시트 연동됨";
+      }
+      document.getElementById("courseInput").value = currentCourse;
+      loadCourseQuestions();
+      loadResults();
+    }
+
+    function logoutAdmin() {
+      backToStudent();
+    }
+
+    function switchAdminTab(tab) {
+      document.getElementById("tabResults").classList.toggle("hidden", tab !== "results");
+      document.getElementById("tabEdit").classList.toggle("hidden", tab !== "edit");
+      document.getElementById("tabResultsBtn").classList.toggle("active", tab === "results");
+      document.getElementById("tabEditBtn").classList.toggle("active", tab === "edit");
+    }
+
+    async function loadQuestionsFromSheet(courseName) {
+      const requested = (courseName || "").trim();
+      if (!isConnected) {
+        currentCourse = requested || DEFAULT_COURSE;
+        updateCourseSelects([currentCourse], currentCourse);
+        document.getElementById("studentModeBanner").classList.remove("hidden");
+        renderStudentQuestions();
+        return;
+      }
+      document.getElementById("courseSubtitle").textContent = "문제를 불러오는 중...";
+      try {
+        const query = requested ? `&course=${encodeURIComponent(requested)}` : "";
+        const url = `${SCRIPT_URL}?action=questions${query}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const serverCourses = Array.isArray(data.courses) ? data.courses : [];
+        if (data.status === "ok") {
+          currentCourse = data.course || requested || serverCourses[0] || DEFAULT_COURSE;
+          updateCourseSelects(serverCourses, currentCourse);
+          if (Array.isArray(data.questions) && data.questions.length > 0) {
+            questions = data.questions.map((q, i) => ({
+              id: Number(q.id) || (i + 1),
+              question: q.question || "",
+              options: Array.isArray(q.options) ? q.options : ["", "", "", ""],
+              answer: Number(q.answer) || 0,
+              points: (q.points !== undefined && q.points !== null && q.points !== "") ? Number(q.points) : 20
+            }));
+          } else {
+            questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+          }
+        } else {
+          currentCourse = requested || DEFAULT_COURSE;
+          updateCourseSelects(availableCourses, currentCourse);
+          questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+        }
+      } catch (e) {
+        console.warn("문제지 불러오기 실패(기본 문항 사용):", e);
+        currentCourse = requested || DEFAULT_COURSE;
+        updateCourseSelects(availableCourses, currentCourse);
+      }
+      renderStudentQuestions();
+    }
+
+    function getTotalPoints() {
+      return questions.reduce((sum, q) => sum + (Number(q.points) || 0), 0);
+    }
+
+    function renderStudentQuestions() {
+      const totalPts = getTotalPoints();
+      document.getElementById("courseSubtitle").textContent = `${currentCourse} (총 ${questions.length}문항 · 만점 ${totalPts}점)`;
+      const area = document.getElementById("questionsArea");
+      area.innerHTML = "";
+      questions.forEach((item, idx) => {
+        const pts = Number(item.points) || 0;
+        const card = document.createElement("div");
+        card.className = "q-card";
+        const opts = item.options.map((opt, oIdx) => `
+          <label class="opt">
+            <input type="radio" name="q_${idx}" value="${oIdx}" required>
+            <span>${oIdx + 1}. ${escapeHtml(opt)}</span>
+          </label>
+        `).join("");
+        card.innerHTML = `<div class="q-title">${idx + 1}. ${escapeHtml(item.question)}<span class="q-pts">[${pts}점]</span></div>${opts}`;
+        area.appendChild(card);
+      });
+    }
+
+    document.getElementById("quizForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const course = currentCourse;
+      const stage = document.getElementById("stage").value;
+      const name = document.getElementById("name").value.trim();
+
+      let score = 0;
+      questions.forEach((item, idx) => {
+        const checked = document.querySelector(`input[name="q_${idx}"]:checked`);
+        if (checked && Number(checked.value) === Number(item.answer)) {
+          score += (Number(item.points) || 0);
+        }
+      });
+
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.textContent = "제출 중...";
+
+      let msg = "";
+      if (!isConnected) {
+        msg = "(테스트 모드: SCRIPT_URL 연결 전이라 시트로 전송되지 않았습니다.)";
+      } else {
+        try {
+          await fetch(SCRIPT_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ course, stage, name, score })
+          });
+          msg = `'${course}' 시트에 응답이 정상적으로 접수되었습니다.`;
+        } catch (err) {
+          msg = "전송 중 오류가 발생했습니다. 담당자에게 알려 주세요.";
+        }
+      }
+
+      document.getElementById("quizForm").classList.add("hidden");
+      document.getElementById("statusMsg").textContent = msg;
+      document.getElementById("doneBox").classList.remove("hidden");
+      btn.disabled = false;
+      btn.textContent = "퀴즈 제출하기";
+    });
+
+    function resetStudentForm() {
+      const prevCourse = currentCourse;
+      document.getElementById("quizForm").reset();
+      updateCourseSelects(availableCourses, prevCourse);
+      document.getElementById("doneBox").classList.add("hidden");
+      document.getElementById("quizForm").classList.remove("hidden");
+    }
+
+    async function loadCourseQuestions() {
+      const targetCourse = document.getElementById("courseInput").value.trim() || DEFAULT_COURSE;
+      await loadQuestionsFromSheet(targetCourse);
+      renderEditor();
+    }
+
+    function updateTotalPointsSummary() {
+      const sum = questions.reduce((acc, q, idx) => {
+        const el = document.getElementById(`pts_${idx}`);
+        const val = el ? Number(el.value) : Number(q.points);
+        return acc + (Number.isFinite(val) ? val : 0);
+      }, 0);
+      const summaryEl = document.getElementById("totalPointsSummary");
+      if (summaryEl) summaryEl.textContent = `총 배점: ${sum}점 (문항 ${questions.length}개)`;
+    }
+
+    function renderEditor() {
+      const area = document.getElementById("editorList");
+      area.innerHTML = "";
+      questions.forEach((q, qIdx) => {
+        const div = document.createElement("div");
+        div.className = "q-edit";
+        const optsHtml = [0,1,2,3].map(oIdx => `
+          <div class="opt-row">
+            <input type="radio" name="ans_${qIdx}" value="${oIdx}" ${Number(q.answer) === oIdx ? "checked" : ""}>
+            <input type="text" id="opt_${qIdx}_${oIdx}" value="${escapeAttr(q.options[oIdx] || "")}" placeholder="보기 ${oIdx + 1}">
+          </div>
+        `).join("");
+        div.innerHTML = `
+          <div class="q-edit-top">
+            <strong>${qIdx + 1}번 문항 (동그라미 = 정답)</strong>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <label class="pts-box">
+                <span>문항 점수</span>
+                <input type="number" min="0" max="100" step="1" class="pts-input" id="pts_${qIdx}" value="${Number(q.points) || 0}" oninput="updateTotalPointsSummary()">
+                <span>점</span>
+              </label>
+              <button type="button" class="btn btn-sub" style="padding:4px 10px; font-size:12px;" onclick="removeQuestion(${qIdx})">삭제</button>
+            </div>
+          </div>
+          <input type="text" id="q_${qIdx}" value="${escapeAttr(q.question || "")}" placeholder="질문을 입력하세요">
+          ${optsHtml}
+        `;
+        area.appendChild(div);
+      });
+      updateTotalPointsSummary();
+    }
+
+    function syncEditorToState() {
+      currentCourse = document.getElementById("courseInput").value.trim() || DEFAULT_COURSE;
+      updateCourseSelects(availableCourses, currentCourse);
+      questions = questions.map((q, qIdx) => {
+        const qInput = document.getElementById(`q_${qIdx}`);
+        const ptsInput = document.getElementById(`pts_${qIdx}`);
+        const ansRadio = document.querySelector(`input[name="ans_${qIdx}"]:checked`);
+        return {
+          id: qIdx + 1,
+          question: qInput ? qInput.value.trim() : q.question,
+          options: [0,1,2,3].map(oIdx => {
+            const el = document.getElementById(`opt_${qIdx}_${oIdx}`);
+            return el ? el.value.trim() : (q.options[oIdx] || "");
+          }),
+          answer: ansRadio ? Number(ansRadio.value) : 0,
+          points: ptsInput ? Math.max(0, Number(ptsInput.value) || 0) : (Number(q.points) || 0)
+        };
+      });
+      updateTotalPointsSummary();
+    }
+
+    function startNewCourse() {
+      const adminSel = document.getElementById("adminCourseSelect");
+      if (adminSel) adminSel.value = "";
+      const courseInput = document.getElementById("courseInput");
+      courseInput.value = "";
+      questions = [
+        { id: 1, question: "", options: ["", "", "", ""], answer: 0, points: 20 }
+      ];
+      renderEditor();
+      courseInput.focus();
+    }
+
+    function addQuestion() {
+      syncEditorToState();
+      questions.push({ id: questions.length + 1, question: "", options: ["", "", "", ""], answer: 0, points: 20 });
+      renderEditor();
+    }
+
+    function removeQuestion(idx) {
+      if (questions.length <= 1) { alert("최소 1문항은 필요합니다."); return; }
+      syncEditorToState();
+      questions.splice(idx, 1);
+      renderEditor();
+    }
+
+    async function saveQuestions() {
+      const typedCourse = document.getElementById("courseInput").value.trim();
+      if (!typedCourse) {
+        alert("과정명을 입력해 주세요.");
+        document.getElementById("courseInput").focus();
+        return;
+      }
+      syncEditorToState();
+      const emptyIdx = questions.findIndex(q => !q.question);
+      if (emptyIdx !== -1) {
+        alert(`${emptyIdx + 1}번 문항의 질문 내용을 입력해 주세요.`);
+        return;
+      }
+      if (!availableCourses.includes(currentCourse)) {
+        availableCourses.push(currentCourse);
+      }
+      updateCourseSelects(availableCourses, currentCourse);
+      renderStudentQuestions();
+      if (!isConnected) {
+        alert(`테스트 모드: '${currentCourse}' 과정이 현재 화면에 임시 반영되었습니다. SCRIPT_URL을 연결하면 구글 시트에 자동 저장됩니다.`);
+        return;
+      }
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "saveQuestions", course: currentCourse, questions })
+        });
+        alert(`'${currentCourse}' 시트에 과정명·문제·정답지·문항별 점수가 저장되었습니다.`);
+        setTimeout(() => {
+          loadResults();
+          loadQuestionsFromSheet(currentCourse);
+        }, 900);
+      } catch (e) {
+        alert("저장 중 오류가 발생했습니다.");
+      }
+    }
+
+    async function loadResults() {
+      const tbody = document.getElementById("resultsTbody");
+      const selectEl = document.getElementById("resultCourseSelect");
+      const chosenCourse = selectEl ? selectEl.value : "";
+
+      if (!isConnected) {
+        tbody.innerHTML = `<tr><td colspan="6" class="muted" style="padding:20px;">SCRIPT_URL을 연결하면 과정별 시트의 실시간 결과가 여기에 표시됩니다.</td></tr>`;
+        return;
+      }
+      try {
+        const query = chosenCourse ? `&course=${encodeURIComponent(chosenCourse)}` : "";
+        const res = await fetch(`${SCRIPT_URL}?action=results${query}`);
+        const data = await res.json();
+        const courses = Array.isArray(data.courses) ? data.courses : [];
+        const activeCourse = data.course || chosenCourse || "";
+
+        if (selectEl) {
+          const prev = chosenCourse || activeCourse || "__ALL__";
+          const allOpt = `<option value="__ALL__" ${prev === "__ALL__" ? "selected" : ""}>전체 과정 (통합 조회)</option>`;
+          const courseOpts = courses.map(c => `<option value="${escapeAttr(c)}" ${c === prev ? "selected" : ""}>${escapeHtml(c)}</option>`).join("");
+          selectEl.innerHTML = courses.length
+            ? allOpt + courseOpts
+            : `<option value="">등록된 과정 없음</option>`;
+        }
+        updateCourseSelects(courses, currentCourse);
+        renderResultsTable(data.results || [], activeCourse);
+      } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="6" class="muted" style="padding:20px;">결과 불러오기 실패 (Apps Script 재배포 및 '모든 사용자' 권한을 확인해 주세요).</td></tr>`;
+      }
+    }
+
+    function renderResultsTable(rawRows, activeCourse) {
+      const map = {};
+      rawRows.forEach(r => {
+        const cName = r.course || (activeCourse === "__ALL__" ? "" : activeCourse) || "";
+        const key = `${cName}||${r.name}`;
+        if (!map[key]) map[key] = { course: cName, name: r.name, pre: null, post: null };
+        if (r.pre !== undefined || r.post !== undefined) {
+          if (r.pre !== null && r.pre !== "") map[key].pre = Number(r.pre);
+          if (r.post !== null && r.post !== "") map[key].post = Number(r.post);
+        } else {
+          if (r.stage === "사전") map[key].pre = Number(r.score);
+          if (r.stage === "사후") map[key].post = Number(r.score);
+        }
+      });
+      const list = Object.values(map).map(item => ({
+        ...item,
+        diff: (item.pre !== null && item.post !== null) ? (item.post - item.pre) : null
+      }));
+      list.sort((a, b) => {
+        if (a.diff !== null && b.diff === null) return -1;
+        if (a.diff === null && b.diff !== null) return 1;
+        if (a.diff !== null && b.diff !== null) {
+          if (b.diff !== a.diff) return b.diff - a.diff;
+          return (b.post || 0) - (a.post || 0);
+        }
+        return 0;
+      });
+
+      const preItems = list.filter(x => x.pre !== null);
+      const postItems = list.filter(x => x.post !== null);
+      const bothItems = list.filter(x => x.diff !== null);
+      const avg = arr => arr.length ? (arr.reduce((a,b) => a + b, 0) / arr.length).toFixed(1) : "0.0";
+
+      const diffAvgNum = bothItems.length ? (bothItems.reduce((a, b) => a + b.diff, 0) / bothItems.length) : 0;
+      const diffAvgStr = bothItems.length ? `${diffAvgNum > 0 ? "+" : ""}${diffAvgNum.toFixed(1)}점` : "0.0점";
+
+      document.getElementById("kpiTotal").textContent = `${list.length}명`;
+      document.getElementById("kpiPre").textContent = `${avg(preItems.map(x => x.pre))}점`;
+      document.getElementById("kpiPost").textContent = `${avg(postItems.map(x => x.post))}점`;
+      document.getElementById("kpiDiff").textContent = diffAvgStr;
+
+      const tbody = document.getElementById("resultsTbody");
+      if (list.length === 0) {
+        const label = (activeCourse && activeCourse !== "__ALL__") ? `'${escapeHtml(activeCourse)}' 시트에 ` : "";
+        tbody.innerHTML = `<tr><td colspan="6" class="muted" style="padding:20px;">${label}아직 제출된 응답이 없습니다.</td></tr>`;
+        return;
+      }
+      let scoredCount = 0;
+      let prevDiff = null;
+      let prevPost = null;
+      let currentRank = 0;
+      tbody.innerHTML = list.map(item => {
+        let rankLabel = "대기";
+        let cls = "";
+        if (item.diff !== null) {
+          scoredCount++;
+          if (item.diff !== prevDiff || item.post !== prevPost) {
+            currentRank = scoredCount;
+            prevDiff = item.diff;
+            prevPost = item.post;
+          }
+          if (currentRank === 1) { rankLabel = "🥇 1위"; cls = "rank-1"; }
+          else if (currentRank === 2) { rankLabel = "🥈 2위"; cls = "rank-2"; }
+          else if (currentRank === 3) { rankLabel = "🥉 3위"; cls = "rank-3"; }
+          else { rankLabel = `${currentRank}위`; }
+        }
+        let diffHtml = "-";
+        if (item.diff !== null) {
+          const color = item.diff > 0 ? "#1d4ed8" : (item.diff < 0 ? "#dc2626" : "#475569");
+          const sign = item.diff > 0 ? "+" : "";
+          diffHtml = `<strong style="color:${color};">${sign}${item.diff}점</strong>`;
+        }
+        return `
+          <tr class="${cls}">
+            <td>${rankLabel}</td>
+            <td>${escapeHtml(item.course)}</td>
+            <td>${escapeHtml(item.name)}</td>
+            <td>${item.pre !== null ? item.pre + "점" : "-"}</td>
+            <td>${item.post !== null ? item.post + "점" : "-"}</td>
+            <td>${diffHtml}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function clearResults() {
+      const targetCourse = document.getElementById("resultCourseSelect").value;
+      if (!targetCourse || targetCourse === "__ALL__") {
+        alert("초기화할 개별 과정을 먼저 선택해 주세요. ('전체 과정' 상태에서는 실수 방지를 위해 초기화할 수 없습니다.)");
+        return;
+      }
+      if (!confirm(`'${targetCourse}' 시트의 응답 기록을 초기화하시겠습니까?`)) return;
+      if (!isConnected) { alert("테스트 모드입니다."); return; }
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "clearResults", course: targetCourse })
+        });
+        setTimeout(loadResults, 800);
+      } catch (e) {
+        alert("초기화 중 오류가 발생했습니다.");
+      }
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    updateCourseSelects(availableCourses, currentCourse);
+    loadQuestionsFromSheet(initialCourseParam);
+  </script>
+</body>
+</html>
