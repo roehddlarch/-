@@ -145,7 +145,7 @@
         <h1>🔒 과정장(관리자) 로그인</h1>
         <p class="muted" style="margin-bottom:16px;">과정명·문제·정답지·문항별 점수 설정 및 결과·순위 조회는 과정장 전용입니다.</p>
         <form onsubmit="handleAdminLogin(event)">
-          <input type="password" id="adminPw" placeholder="비밀번호 입력 (기본: 1234)" required style="margin-bottom:12px;">
+          <input type="password" id="adminPw" placeholder="비밀번호 입력" required style="margin-bottom:12px;">
           <div style="display:flex; gap:8px;">
             <button type="button" class="btn btn-sub" style="flex:1;" onclick="backToStudent()">돌아가기</button>
             <button type="submit" class="btn btn-primary" style="flex:2;">입장하기</button>
@@ -287,7 +287,7 @@
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyVr2hHgaNFoHmuHXGsTFebbDcpRwF_JrLyuynVlOTvnGc-JRDdQ76PDrO4RRxyyvFOeQ/exec";
 
     // [필수 설정 2] 과정장(관리자) 페이지 비밀번호
-    const ADMIN_PASSWORD = "1234";
+    const ADMIN_PASSWORD = "1065";
     // =========================================================================
 
     const DEFAULT_COURSE = "스마트 농업·직무 역량향상 과정";
@@ -335,12 +335,12 @@
     }
 
     function updateCourseSelects(courses, selectedCourse, serverVisibleCourses, serverVisibleStages) {
-      const list = (Array.isArray(courses) && courses.length > 0)
-        ? [...new Set(courses)]
-        : [DEFAULT_COURSE];
+      const list = Array.isArray(courses)
+        ? [...new Set(courses.filter(Boolean))]
+        : (isConnected ? [] : [DEFAULT_COURSE]);
 
-      if (selectedCourse && !list.includes(selectedCourse)) {
-        list.unshift(selectedCourse);
+      if (!isConnected && list.length === 0) {
+        list.push(DEFAULT_COURSE);
       }
       availableCourses = list;
 
@@ -803,8 +803,10 @@
     }
 
     function syncEditorToState() {
-      currentCourse = document.getElementById("courseInput").value.trim() || DEFAULT_COURSE;
-      updateCourseSelects(availableCourses, currentCourse);
+      const typed = document.getElementById("courseInput").value.trim();
+      if (typed) {
+        currentCourse = typed;
+      }
       questions = questions.map((q, qIdx) => {
         const qInput = document.getElementById(`q_${qIdx}`);
         const ptsInput = document.getElementById(`pts_${qIdx}`);
