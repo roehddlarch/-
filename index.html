@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>과정별 사전·사후 퀴즈 시스템</title>
+  <title>농식품인재개발원 과정별 사전·사후 퀴즈 시스템</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Malgun Gothic", sans-serif; }
     body { margin: 0; padding: 20px; background: #f1f5f9; color: #0f172a; line-height: 1.5; }
@@ -17,11 +17,14 @@
     .notice { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 12px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 18px; }
     .warn { background: #fef3c7; border: 1px solid #fcd34d; color: #92400e; padding: 10px 14px; border-radius: 10px; font-size: 12px; margin-bottom: 16px; }
     .course-badge { display: inline-block; background: #f1f5f9; border: 1px solid #cbd5e1; color: #0f172a; padding: 8px 12px; border-radius: 8px; font-size: 14px; font-weight: 700; }
-    .top-bar { display: flex; justify-content: flex-end; align-items: center; margin-bottom: 10px; max-width: 640px; margin-left: auto; margin-right: auto; }
-    .admin-link { background: none; border: none; color: #64748b; font-size: 12px; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; max-width: 640px; margin-left: auto; margin-right: auto; padding: 0 2px; }
+    .org-brand { display: flex; align-items: center; min-width: 0; }
+    .org-logo { height: 30px; width: auto; max-width: 100%; object-fit: contain; display: block; }
+    .admin-link { background: none; border: none; color: #64748b; font-size: 12px; cursor: pointer; padding: 4px 8px; border-radius: 6px; white-space: nowrap; flex-shrink: 0; }
     .admin-link:hover { background: #e2e8f0; color: #0f172a; }
     .field { margin-bottom: 14px; }
     label.field-label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #334155; }
+    .field-hint { margin: 6px 0 0; font-size: 12px; color: #c2410c; line-height: 1.45; }
     input[type="text"], input[type="password"], input[type="number"], select, textarea {
       width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; font-family: inherit;
     }
@@ -66,8 +69,14 @@
     .btn-success { background: #16a34a; color: #fff; }
     .btn-success:hover { background: #15803d; }
     .review-wrap { text-align: left; margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 20px; }
+    .score-summary-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 14px; padding: 18px 16px; text-align: center; margin-bottom: 18px; }
+    .score-summary-label { font-size: 13px; font-weight: 700; color: #1e40af; margin-bottom: 4px; }
+    .score-summary-main { font-size: 30px; font-weight: 800; color: #1d4ed8; line-height: 1.2; }
+    .score-summary-main span { font-size: 16px; font-weight: 600; color: #64748b; }
+    .score-summary-sub { font-size: 13px; color: #334155; margin-top: 6px; font-weight: 600; }
     .review-item { border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; background: #f8fafc; }
     .review-q { font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
+    .review-pts { font-size: 12px; font-weight: 600; color: #475569; margin-left: 6px; }
     .review-meta { font-size: 13px; margin-bottom: 4px; color: #334155; }
     .review-ans { font-size: 13px; font-weight: 700; color: #15803d; margin-bottom: 6px; }
     .review-exp { font-size: 13px; background: #eff6ff; border-left: 3px solid #2563eb; color: #1e3a8a; padding: 8px 10px; border-radius: 6px; margin-top: 6px; white-space: pre-wrap; }
@@ -89,6 +98,9 @@
     <!-- 1. 교육생 응시 화면 (과정명·문제·정답·문항별 점수는 관리자 전용) -->
     <div id="studentView">
       <div class="top-bar">
+        <div class="org-brand">
+          <img src="data:image/png;base64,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" alt="농식품인재개발원" class="org-logo">
+        </div>
         <button type="button" class="admin-link" onclick="openAdminLogin()">🔒 과정장(관리자) 페이지</button>
       </div>
       <div class="card quiz-wrap">
@@ -100,7 +112,7 @@
         </div>
 
         <div class="notice">
-          ※ 과정명·문항·정답·배점은 <strong>과정장(관리자)</strong>이 설정하며, 제출하신 답안과 점수는 <strong>담당자에게만 비공개</strong>로 전달됩니다.
+          ※ 과정명·문항·정답·배점은 <strong>과정장(관리자)</strong>이 설정합니다. 사전 퀴즈 결과는 <strong>담당자에게만 비공개</strong>로 전달되며, 사후 퀴즈는 제출 후 <strong>점수·정답·해설</strong>을 확인할 수 있습니다.
         </div>
 
         <form id="quizForm">
@@ -122,6 +134,7 @@
           <div class="field">
             <label class="field-label" for="name">성명 (동명이인 방지: 예 홍길동1234)</label>
             <input type="text" id="name" placeholder="예: 홍길동1234" required>
+            <p class="field-hint">※ <strong>사전·사후 퀴즈의 성명을 동일하게 입력</strong>해야 점수가 정상 계산됩니다. (띄어쓰기·숫자 포함 동일 입력)</p>
           </div>
 
           <div id="questionsArea"></div>
@@ -132,10 +145,10 @@
         <div id="doneBox" class="done-box hidden">
           <div style="font-size:44px; margin-bottom:10px;">✅</div>
           <h2>응시가 완료되었습니다.</h2>
-          <p style="color:#475569; font-size:14px;">결과는 담당자에게만 비공개로 전달됩니다.<br>참여해 주셔서 감사합니다.</p>
+          <p id="doneSubMsg" style="color:#475569; font-size:14px;">결과는 담당자에게만 비공개로 전달됩니다.<br>참여해 주셔서 감사합니다.</p>
           <p id="statusMsg" style="font-size:12px; color:#64748b; margin-top:12px;"></p>
           <div id="postReviewArea" class="review-wrap hidden"></div>
-          <button type="button" class="btn btn-sub" style="margin-top:18px;" onclick="resetStudentForm()">다른 사람 응시하기</button>
+          <button type="button" class="btn btn-sub" style="margin-top:18px;" onclick="resetStudentForm()">확인</button>
         </div>
       </div>
     </div>
@@ -646,12 +659,18 @@
       document.getElementById("submitBtn").classList.remove("hidden");
     }
 
-    function renderPostQuizReview(userAnswers) {
+    function renderPostQuizReview(userAnswers, score) {
       const reviewArea = document.getElementById("postReviewArea");
+      const totalPts = getTotalPoints();
+      let correctCount = 0;
+
       const itemsHtml = questions.map((item, idx) => {
         const chosenIdx = userAnswers[idx];
         const correctIdx = Number(item.answer);
+        const pts = Number(item.points) || 0;
         const isCorrect = (chosenIdx === correctIdx);
+        if (isCorrect) correctCount++;
+        const earnedPts = isCorrect ? pts : 0;
         const chosenText = (chosenIdx !== null && item.options[chosenIdx] !== undefined)
           ? `${chosenIdx + 1}. ${escapeHtml(item.options[chosenIdx])}`
           : "미선택";
@@ -661,6 +680,7 @@
         const badge = isCorrect
           ? `<span class="badge-ok">정답</span>`
           : `<span class="badge-no">오답</span>`;
+        const ptsLabel = `<span class="review-pts">(${earnedPts}점 / ${pts}점)</span>`;
         const expText = (item.explanation || "").trim();
         const expHtml = expText
           ? `<div class="review-exp"><strong>해설:</strong> ${escapeHtml(expText)}</div>`
@@ -668,7 +688,7 @@
 
         return `
           <div class="review-item">
-            <div class="review-q">${idx + 1}. ${escapeHtml(item.question)}${badge}</div>
+            <div class="review-q">${idx + 1}. ${escapeHtml(item.question)}${badge}${ptsLabel}</div>
             <div class="review-meta">나의 선택: ${chosenText}</div>
             <div class="review-ans">정답: ${correctText}</div>
             ${expHtml}
@@ -676,7 +696,15 @@
         `;
       }).join("");
 
-      reviewArea.innerHTML = `<h2 style="margin-bottom:12px;">📘 사후 퀴즈 정답 및 해설</h2>${itemsHtml}`;
+      const scoreSummaryHtml = `
+        <div class="score-summary-box">
+          <div class="score-summary-label">🏆 사후 퀴즈 점수</div>
+          <div class="score-summary-main">${score}점 <span>/ ${totalPts}점</span></div>
+          <div class="score-summary-sub">정답 ${correctCount}문항 / 총 ${questions.length}문항</div>
+        </div>
+      `;
+
+      reviewArea.innerHTML = `${scoreSummaryHtml}<h2 style="margin-bottom:12px;">📘 사후 퀴즈 정답 및 해설</h2>${itemsHtml}`;
       reviewArea.classList.remove("hidden");
     }
 
@@ -727,9 +755,16 @@
       }
 
       const reviewArea = document.getElementById("postReviewArea");
+      const doneSubMsg = document.getElementById("doneSubMsg");
       if (stage === "사후") {
-        renderPostQuizReview(userAnswers);
+        if (doneSubMsg) {
+          doneSubMsg.innerHTML = "참여해 주셔서 감사합니다.<br>아래에서 <strong>점수·정답·해설</strong>을 확인해 주세요.";
+        }
+        renderPostQuizReview(userAnswers, score);
       } else {
+        if (doneSubMsg) {
+          doneSubMsg.innerHTML = "결과는 담당자에게만 비공개로 전달됩니다.<br>참여해 주셔서 감사합니다.";
+        }
         reviewArea.innerHTML = "";
         reviewArea.classList.add("hidden");
       }
