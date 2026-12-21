@@ -226,10 +226,12 @@
                 <th>사후 점수</th>
                 <th>향상폭 (사후-사전)</th>
                 <th>사후 제출시간</th>
+                <th>사전 이탈</th>
+                <th>사후 이탈</th>
               </tr>
             </thead>
             <tbody id="resultsTbody">
-              <tr><td colspan="7" class="muted" style="padding:24px;">조회할 과정을 선택하면 사전·사후 향상폭 순위표가 표시됩니다.</td></tr>
+              <tr><td colspan="9" class="muted" style="padding:24px;">조회할 과정을 선택하면 사전·사후 향상폭 순위표가 표시됩니다.</td></tr>
             </tbody>
           </table>
         </div>
@@ -330,6 +332,47 @@
     let questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
     let lastRenderedExportRows = [];
     let lastRenderedExportCourse = "";
+
+    // 화면 이탈 감지 상태 (교육생 응시 중 다른 앱/탭 이동 추적)
+    let quizTrackingActive = false;
+    let leaveCount = 0;
+    let leaveTotalMs = 0;
+    let leaveStartedAt = null;
+
+    function startLeaveTracking() {
+      leaveCount = 0;
+      leaveTotalMs = 0;
+      leaveStartedAt = null;
+      const studentEl = document.getElementById("studentView");
+      quizTrackingActive = Boolean(studentEl && !studentEl.classList.contains("hidden"));
+    }
+
+    function stopLeaveTracking() {
+      if (leaveStartedAt !== null) {
+        leaveTotalMs += Math.max(0, Date.now() - leaveStartedAt);
+        leaveStartedAt = null;
+      }
+      quizTrackingActive = false;
+    }
+
+    function markLeaveStart() {
+      if (!quizTrackingActive || leaveStartedAt !== null) return;
+      leaveStartedAt = Date.now();
+      leaveCount += 1;
+    }
+
+    function markLeaveEnd() {
+      if (leaveStartedAt === null) return;
+      leaveTotalMs += Math.max(0, Date.now() - leaveStartedAt);
+      leaveStartedAt = null;
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) markLeaveStart();
+      else markLeaveEnd();
+    });
+    window.addEventListener("blur", () => { markLeaveStart(); });
+    window.addEventListener("focus", () => { markLeaveEnd(); });
 
     function updateStageSelect(stages) {
       if (Array.isArray(stages)) {
@@ -465,6 +508,7 @@
     }
 
     function showStudentWaitingState() {
+      stopLeaveTracking();
       currentCourse = "";
       document.getElementById("courseSubtitle").textContent = "교육 과정을 선택하면 문제가 표시됩니다.";
       document.getElementById("questionsArea").innerHTML = "";
@@ -537,6 +581,7 @@
     }
 
     function openAdminLogin() {
+      stopLeaveTracking();
       document.getElementById("studentView").classList.add("hidden");
       document.getElementById("adminMainView").classList.add("hidden");
       document.getElementById("adminLoginView").classList.remove("hidden");
@@ -662,6 +707,7 @@
         area.appendChild(card);
       });
       document.getElementById("submitBtn").classList.remove("hidden");
+      startLeaveTracking();
     }
 
     function renderPostQuizReview(userAnswers, score) {
@@ -742,6 +788,10 @@
       btn.disabled = true;
       btn.textContent = "제출 중...";
 
+      stopLeaveTracking();
+      const recordedLeaveCount = leaveCount;
+      const recordedLeaveSec = Math.round(leaveTotalMs / 1000);
+
       let msg = "";
       if (!isConnected) {
         msg = "(테스트 모드: SCRIPT_URL 연결 전이라 시트로 전송되지 않았습니다.)";
@@ -751,7 +801,7 @@
             method: "POST",
             mode: "no-cors",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ course, stage, name, score })
+            body: JSON.stringify({ course, stage, name, score, leaveCount: recordedLeaveCount, leaveSec: recordedLeaveSec })
           });
           msg = `'${course}' [${stage}] 응답이 정상적으로 접수되었습니다.`;
         } catch (err) {
@@ -990,7 +1040,7 @@
       const chosenCourse = selectEl ? selectEl.value : "";
 
       if (!isConnected) {
-        tbody.innerHTML = `<tr><td colspan="7" class="muted" style="padding:20px;">SCRIPT_URL을 연결하면 과정별 시트의 실시간 결과가 여기에 표시됩니다.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="muted" style="padding:20px;">SCRIPT_URL을 연결하면 과정별 시트의 실시간 결과가 여기에 표시됩니다.</td></tr>`;
         return;
       }
       try {
@@ -1018,12 +1068,12 @@
           document.getElementById("kpiDiff").textContent = "0.0점";
           lastRenderedExportRows = [];
           lastRenderedExportCourse = "";
-          tbody.innerHTML = `<tr><td colspan="7" class="muted" style="padding:24px;">조회할 과정을 선택하면 사전·사후 향상폭 순위표가 표시됩니다.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="9" class="muted" style="padding:24px;">조회할 과정을 선택하면 사전·사후 향상폭 순위표가 표시됩니다.</td></tr>`;
           return;
         }
         renderResultsTable(data.results || [], chosenCourse);
       } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="7" class="muted" style="padding:20px;">결과 불러오기 실패 (Apps Script 재배포 및 '모든 사용자' 권한을 확인해 주세요).</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="muted" style="padding:20px;">결과 불러오기 실패 (Apps Script 재배포 및 '모든 사용자' 권한을 확인해 주세요).</td></tr>`;
       }
     }
 
@@ -1050,16 +1100,25 @@
       return Number.isNaN(ms) ? Number.POSITIVE_INFINITY : ms;
     }
 
+    function formatLeaveCell(val) {
+      const text = String(val || "").trim();
+      if (!text) return `<span style="color:#94a3b8;">-</span>`;
+      if (text === "0회") return `<span style="color:#64748b;">0회</span>`;
+      return `<strong style="color:#dc2626;">${escapeHtml(text)}</strong>`;
+    }
+
     function renderResultsTable(rawRows, activeCourse) {
       const map = {};
       rawRows.forEach(r => {
         const cName = r.course || activeCourse || "";
         const key = `${cName}||${r.name}`;
-        if (!map[key]) map[key] = { course: cName, name: r.name, pre: null, post: null, postTime: "" };
+        if (!map[key]) map[key] = { course: cName, name: r.name, pre: null, post: null, postTime: "", preLeave: "", postLeave: "" };
         if (r.pre !== undefined || r.post !== undefined) {
           if (r.pre !== null && r.pre !== "") map[key].pre = Number(r.pre);
           if (r.post !== null && r.post !== "") map[key].post = Number(r.post);
           if (r.postTime) map[key].postTime = formatDisplayTime(r.postTime);
+          if (r.preLeave) map[key].preLeave = String(r.preLeave).trim();
+          if (r.postLeave) map[key].postLeave = String(r.postLeave).trim();
         } else {
           if (r.stage === "사전") map[key].pre = Number(r.score);
           if (r.stage === "사후") {
@@ -1104,7 +1163,7 @@
       const tbody = document.getElementById("resultsTbody");
       if (list.length === 0) {
         const label = (activeCourse && activeCourse !== "__ALL__") ? `'${escapeHtml(activeCourse)}' 시트에 ` : "";
-        tbody.innerHTML = `<tr><td colspan="7" class="muted" style="padding:20px;">${label}아직 제출된 응답이 없습니다.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="muted" style="padding:20px;">${label}아직 제출된 응답이 없습니다.</td></tr>`;
         return;
       }
       let scoredCount = 0;
@@ -1144,7 +1203,9 @@
           pre: item.pre !== null ? item.pre : "",
           post: item.post !== null ? item.post : "",
           diff: plainDiff,
-          postTime: item.postTime || ""
+          postTime: item.postTime || "",
+          preLeave: item.preLeave || "",
+          postLeave: item.postLeave || ""
         });
 
         return `
@@ -1156,6 +1217,8 @@
             <td>${item.post !== null ? item.post + "점" : "-"}</td>
             <td>${diffHtml}</td>
             <td style="font-size:12px; color:#475569; white-space:nowrap;">${item.postTime ? escapeHtml(item.postTime) : "-"}</td>
+            <td style="font-size:12px; white-space:nowrap;">${formatLeaveCell(item.preLeave)}</td>
+            <td style="font-size:12px; white-space:nowrap;">${formatLeaveCell(item.postLeave)}</td>
           </tr>
         `;
       }).join("");
@@ -1173,10 +1236,10 @@
         }
         return str;
       };
-      const headers = ["향상폭 순위", "과정명", "성명", "사전 점수", "사후 점수", "향상폭(사후-사전)", "사후 제출시간"];
+      const headers = ["향상폭 순위", "과정명", "성명", "사전 점수", "사후 점수", "향상폭(사후-사전)", "사후 제출시간", "사전 화면이탈", "사후 화면이탈"];
       const lines = [headers.map(csvEscape).join(",")];
       lastRenderedExportRows.forEach(r => {
-        lines.push([r.rank, r.course, r.name, r.pre, r.post, r.diff, r.postTime].map(csvEscape).join(","));
+        lines.push([r.rank, r.course, r.name, r.pre, r.post, r.diff, r.postTime, r.preLeave, r.postLeave].map(csvEscape).join(","));
       });
 
       const bom = "\uFEFF";
