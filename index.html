@@ -31,10 +31,11 @@
     }
     textarea { resize: vertical; min-height: 64px; }
     input:focus, select:focus, textarea:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
-    .q-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 14px; background: #f8fafc; }
-    .q-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; color: #0f172a; }
+    .q-card { position: relative; overflow: hidden; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 14px; background: #f8fafc; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .q-watermark { position: absolute; inset: 0; pointer-events: none; z-index: 2; opacity: 0.14; background-repeat: repeat; }
+    .q-title { position: relative; z-index: 1; font-size: 14px; font-weight: 700; margin-bottom: 10px; color: #0f172a; }
     .q-pts { font-size: 12px; font-weight: 600; color: #2563eb; margin-left: 6px; }
-    .opt { display: flex; align-items: center; gap: 8px; padding: 9px 11px; margin-bottom: 6px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; cursor: pointer; font-size: 14px; }
+    .opt { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 9px 11px; margin-bottom: 6px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; cursor: pointer; font-size: 14px; }
     .opt:hover { border-color: #93c5fd; background: #f0f9ff; }
     .opt input { margin: 0; accent-color: #2563eb; }
     .btn { padding: 10px 16px; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
@@ -90,6 +91,12 @@
     .vis-item:hover { border-color: #93c5fd; background: #f0f9ff; }
     .vis-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: #2563eb; margin: 0; cursor: pointer; }
     .site-footer { text-align: center; font-size: 12px; color: #94a3b8; margin: 20px 0 8px; letter-spacing: 0.3px; }
+    .leave-modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,.58); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 9999; }
+    .leave-modal { background: #fff; border-radius: 16px; max-width: 360px; width: 100%; padding: 24px 20px; text-align: center; box-shadow: 0 20px 40px rgba(15,23,42,.28); }
+    .leave-modal-icon { font-size: 36px; margin-bottom: 8px; }
+    .leave-modal-title { margin: 0 0 8px; font-size: 17px; font-weight: 800; color: #b91c1c; }
+    .leave-modal-stat { display: inline-block; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 14px; font-weight: 700; padding: 8px 14px; border-radius: 10px; margin-bottom: 12px; }
+    .leave-modal-desc { margin: 0 0 18px; font-size: 13px; color: #475569; line-height: 1.5; }
     .hidden { display: none; }
   </style>
 </head>
@@ -303,6 +310,19 @@
     <footer class="site-footer">by HJ</footer>
   </div>
 
+  <!-- 화면 이탈 경고 팝업 -->
+  <div id="leaveWarningModal" class="leave-modal-backdrop hidden" role="alertdialog" aria-modal="true" aria-labelledby="leaveWarningTitle">
+    <div class="leave-modal">
+      <div class="leave-modal-icon">⚠️</div>
+      <h2 id="leaveWarningTitle" class="leave-modal-title">화면 이탈이 감지되었습니다.</h2>
+      <div id="leaveWarningStat" class="leave-modal-stat">누적 이탈: 1회 (총 0초)</div>
+      <p class="leave-modal-desc">
+        시험 중 다른 앱·화면으로 이동한 내역은<br><strong>과정장(관리자)에게 기록</strong>됩니다.
+      </p>
+      <button type="button" class="btn btn-danger" style="width:100%; padding:12px;" onclick="closeLeaveWarningModal()">확인</button>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // [필수 설정 1] 구글 시트 -> 확장 프로그램 -> Apps Script -> 배포 -> 웹 앱 URL
@@ -343,6 +363,7 @@
       leaveCount = 0;
       leaveTotalMs = 0;
       leaveStartedAt = null;
+      closeLeaveWarningModal();
       const studentEl = document.getElementById("studentView");
       quizTrackingActive = Boolean(studentEl && !studentEl.classList.contains("hidden"));
     }
@@ -353,6 +374,23 @@
         leaveStartedAt = null;
       }
       quizTrackingActive = false;
+      closeLeaveWarningModal();
+    }
+
+    function showLeaveWarningModal() {
+      if (!quizTrackingActive || leaveCount <= 0) return;
+      const modal = document.getElementById("leaveWarningModal");
+      const statEl = document.getElementById("leaveWarningStat");
+      const sec = Math.round(leaveTotalMs / 1000);
+      if (statEl) {
+        statEl.textContent = `누적 이탈: ${leaveCount}회 (총 ${sec}초)`;
+      }
+      if (modal) modal.classList.remove("hidden");
+    }
+
+    function closeLeaveWarningModal() {
+      const modal = document.getElementById("leaveWarningModal");
+      if (modal) modal.classList.add("hidden");
     }
 
     function markLeaveStart() {
@@ -365,6 +403,7 @@
       if (leaveStartedAt === null) return;
       leaveTotalMs += Math.max(0, Date.now() - leaveStartedAt);
       leaveStartedAt = null;
+      showLeaveWarningModal();
     }
 
     document.addEventListener("visibilitychange", () => {
@@ -373,6 +412,8 @@
     });
     window.addEventListener("blur", () => { markLeaveStart(); });
     window.addEventListener("focus", () => { markLeaveEnd(); });
+    window.addEventListener("pagehide", () => { markLeaveStart(); });
+    window.addEventListener("pageshow", () => { markLeaveEnd(); });
 
     function updateStageSelect(stages) {
       if (Array.isArray(stages)) {
@@ -684,6 +725,39 @@
       return questions.reduce((sum, q) => sum + (Number(q.points) || 0), 0);
     }
 
+    function buildWatermarkBg() {
+      const nameEl = document.getElementById("name");
+      const rawName = nameEl ? nameEl.value.trim() : "";
+      const label = rawName ? `${rawName} · 외부 공유·AI 검색 금지` : "외부 공유 · AI 검색 금지";
+      const safeLabel = escapeXml_(label);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="260" height="110" viewBox="0 0 260 110"><text x="130" y="60" fill="#475569" font-size="13" font-weight="700" font-family="sans-serif" text-anchor="middle" transform="rotate(-18 130 55)">${safeLabel}</text></svg>`;
+      return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+    }
+
+    function escapeXml_(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+    }
+
+    function refreshQuizWatermarks() {
+      const bg = buildWatermarkBg();
+      document.querySelectorAll("#questionsArea .q-watermark").forEach(el => {
+        el.style.backgroundImage = bg;
+      });
+    }
+
+    (function bindQuizProtection_() {
+      const area = document.getElementById("questionsArea");
+      if (area) {
+        ["copy", "cut", "contextmenu", "dragstart", "selectstart"].forEach(evtName => {
+          area.addEventListener(evtName, (e) => { e.preventDefault(); });
+        });
+      }
+      const nameEl = document.getElementById("name");
+      if (nameEl) {
+        nameEl.addEventListener("input", refreshQuizWatermarks);
+      }
+    })();
+
     function renderStudentQuestions() {
       if (!currentCourse) {
         showStudentWaitingState();
@@ -693,6 +767,7 @@
       document.getElementById("courseSubtitle").textContent = `${currentCourse} (총 ${questions.length}문항 · 만점 ${totalPts}점)`;
       const area = document.getElementById("questionsArea");
       area.innerHTML = "";
+      const wmBg = buildWatermarkBg();
       questions.forEach((item, idx) => {
         const pts = Number(item.points) || 0;
         const card = document.createElement("div");
@@ -703,7 +778,7 @@
             <span>${oIdx + 1}. ${escapeHtml(opt)}</span>
           </label>
         `).join("");
-        card.innerHTML = `<div class="q-title">${idx + 1}. ${escapeHtml(item.question)}<span class="q-pts">[${pts}점]</span></div>${opts}`;
+        card.innerHTML = `<div class="q-watermark" style="background-image:${escapeAttr(wmBg)};"></div><div class="q-title">${idx + 1}. ${escapeHtml(item.question)}<span class="q-pts">[${pts}점]</span></div>${opts}`;
         area.appendChild(card);
       });
       document.getElementById("submitBtn").classList.remove("hidden");
